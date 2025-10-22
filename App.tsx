@@ -1,6 +1,6 @@
 import 'react-native-url-polyfill/auto';
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {
   Alert,
   SafeAreaView,
@@ -13,16 +13,19 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // EVM Dependencies
-import { createWeb3Modal, defaultWagmiConfig, Web3Modal, useWeb3Modal } from '@web3modal/react-native';
-import { WagmiConfig, useAccount, useDisconnect } from 'wagmi';
-import { mainnet, polygon, arbitrum } from 'wagmi/chains';
+import {
+  createWeb3Modal,
+  defaultWagmiConfig,
+  Web3Modal,
+  useWeb3Modal,
+} from '@web3modal/react-native';
+import {WagmiConfig, useAccount, useDisconnect} from 'wagmi';
+import {mainnet, polygon, arbitrum} from 'wagmi/chains';
 
 // Solana Dependencies
-import { SolanaProvider, useSolanaProvider, SolanaMobileWalletAdapter } from '@solana-mobile/wallet-adapter-mobile';
-import { clusterApiUrl, Connection } from '@solana/web3.js';
+import {SolanaProvider, useSolanaProvider} from './src/solana/SolanaProvider';
 
-
-import { mockLogin, mockRegister } from './src/services/mockAuth';
+import {mockLogin, mockRegister} from './src/services/mockAuth';
 
 // -- CONFIGURATION --------------------------------------------------
 
@@ -35,12 +38,12 @@ const metadata = {
   icons: ['https://walletconnect.com/walletconnect-logo.png'],
   redirect: {
     native: 'myapp://',
-  }
+  },
 };
 
 const chains = [mainnet, polygon, arbitrum];
 
-const wagmiConfig = defaultWagmiConfig({ chains, projectId, metadata });
+const wagmiConfig = defaultWagmiConfig({chains, projectId, metadata});
 
 createWeb3Modal({
   projectId,
@@ -55,15 +58,13 @@ const STORAGE_KEYS = {
 };
 
 // -- TYPES ----------------------------------------------------------
-type UserState =
-  | {
-      id: string;
-      walletAddress: string;
-      chainId: string;
-      token: string;
-      name?: string;
-    }
-  | null;
+type UserState = {
+  id: string;
+  walletAddress: string;
+  chainId: string;
+  token: string;
+  name?: string;
+} | null;
 
 // -- COMPONENTS -----------------------------------------------------
 
@@ -83,12 +84,12 @@ const App = () => {
   const [user, setUser] = useState<UserState>(null);
 
   // EVM Hooks
-  const { open } = useWeb3Modal();
-  const { address, isConnected, chainId } = useAccount();
-  const { disconnect } = useDisconnect();
+  const {open} = useWeb3Modal();
+  const {address, isConnected} = useAccount();
+  const {disconnect} = useDisconnect();
 
   // Solana Hooks
-  const { account, connect, disconnect: solanaDisconnect } = useSolanaProvider();
+  const {account, connect, disconnect: solanaDisconnect} = useSolanaProvider();
 
   useEffect(() => {
     const bootstrap = async () => {
@@ -102,13 +103,13 @@ const App = () => {
 
   // EVM Login/Logout
   useEffect(() => {
-    if (isConnected && address && chainId) {
-        handleEvmLogin(address, `eip155:${chainId}`);
+    if (isConnected && address) {
+      handleEvmLogin(address, 'eip155:1'); // Default to mainnet
     } else if (!isConnected && user) {
-        handleEvmLogout();
+      handleEvmLogout();
     }
-  }, [isConnected, address, chainId]);
-
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConnected, address]);
 
   const handleLoginSuccess = useCallback(async (payload: UserState) => {
     setUser(payload);
@@ -124,38 +125,49 @@ const App = () => {
   }, [handleLoginSuccess]);
 
   const handleEvmLogin = useCallback(
-    async (address: string, chainId: string) => {
-      if (user?.walletAddress === address) return;
+    async (walletAddress: string, walletChainId: string) => {
+      if (user?.walletAddress === walletAddress) {
+        return;
+      }
       try {
-        const loginResponse = await mockLogin(address);
+        const loginResponse = await mockLogin(walletAddress);
         if (loginResponse.status === 'success' && loginResponse.data) {
           await handleLoginSuccess({
             id: loginResponse.data.id,
-            walletAddress: address,
-            chainId,
+            walletAddress,
+            chainId: walletChainId,
             token: loginResponse.data.token,
             name: loginResponse.data.name,
           });
-          Alert.alert('Login Successful',`Welcome back, ${loginResponse.data.name}!`);
+          Alert.alert(
+            'Login Successful',
+            `Welcome back, ${loginResponse.data.name}!`,
+          );
           return;
         }
 
         if (loginResponse.status === 'not_found') {
-          const registerResponse = await mockRegister(address);
+          const registerResponse = await mockRegister(walletAddress);
           if (registerResponse.status === 'success' && registerResponse.data) {
             await handleLoginSuccess({
               id: registerResponse.data.id,
-              walletAddress: address,
-              chainId,
+              walletAddress,
+              chainId: walletChainId,
               token: registerResponse.data.token,
               name: registerResponse.data.name,
             });
-            Alert.alert('Account Created','Profile updated from referral flow.');
+            Alert.alert(
+              'Account Created',
+              'Profile updated from referral flow.',
+            );
             return;
           }
         }
 
-        Alert.alert('Login Failed', loginResponse.message ?? 'Unknown error');
+        Alert.alert(
+          'Login Failed',
+          (loginResponse as any).message ?? 'Unknown error',
+        );
       } catch (error) {
         Alert.alert('Login Failed', (error as Error).message);
       }
@@ -169,9 +181,9 @@ const App = () => {
 
   const handleSolanaConnect = useCallback(async () => {
     try {
-        await connect();
-    } catch(error) {
-        Alert.alert('Solana Connection Error', (error as Error).message)
+      await connect();
+    } catch (error) {
+      Alert.alert('Solana Connection Error', (error as Error).message);
     }
   }, [connect]);
 
@@ -200,7 +212,10 @@ const App = () => {
           onPress={handleEvmDisconnect}
         />
       )}
-      <WalletButton label="Connect Solana Wallet" onPress={handleSolanaConnect} />
+      <WalletButton
+        label="Connect Solana Wallet"
+        onPress={handleSolanaConnect}
+      />
       {account && (
         <WalletButton
           label="Disconnect Solana Wallet"
@@ -211,14 +226,16 @@ const App = () => {
   );
 
   const renderSolanaSession = () => {
-    if (!account) return null;
+    if (!account) {
+      return null;
+    }
     return (
-        <View style={styles.infoCard}>
-            <Text style={styles.infoLabel}>Active Solana Wallet</Text>
-            <Text style={styles.infoValue}>{account.publicKey.toBase58()}</Text>
-        </View>
-    )
-  }
+      <View style={styles.infoCard}>
+        <Text style={styles.infoLabel}>Active Solana Wallet</Text>
+        <Text style={styles.infoValue}>{account.publicKey.toBase58()}</Text>
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -231,17 +248,15 @@ const App = () => {
 };
 
 const AppWithProviders = () => {
-    const adapters = useMemo(() => [new SolanaMobileWalletAdapter()], []);
-    return (
-      <SolanaProvider adapters={adapters} >
-          <WagmiConfig config={wagmiConfig}>
-            <App />
-            <Web3Modal />
-          </WagmiConfig>
-      </SolanaProvider>
-    )
+  return (
+    <SolanaProvider>
+      <WagmiConfig config={wagmiConfig}>
+        <App />
+        <Web3Modal />
+      </WagmiConfig>
+    </SolanaProvider>
+  );
 };
-
 
 const styles = StyleSheet.create({
   container: {

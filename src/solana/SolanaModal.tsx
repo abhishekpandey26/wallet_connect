@@ -1,7 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   Alert,
-  Modal,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -10,23 +9,11 @@ import {
   View,
 } from 'react-native';
 import {
-  AuthorizeDappReply,
-  AuthorizeDappRequest,
-  DeauthorizeDappRequest,
   MobileWallet,
   SolanaMobileWalletAdapterProtocolError,
   transact,
 } from '@solana-mobile/mobile-wallet-adapter-protocol';
 import {createDefaultAuthorizationResultCache} from '@solana-mobile/mobile-wallet-adapter-walletlib';
-import {PublicKey} from '@solana/web3.js';
-
-type AuthorizationResult = {
-  account: {
-    publicKey: Uint8Array;
-    label?: string;
-  };
-  authToken: string;
-};
 
 export type SolanaSession = {
   publicKey: string;
@@ -53,11 +40,15 @@ type Props = {
   onSessionUpdate: (session: SolanaSession | null) => void;
 };
 
-const SolanaModal: React.FC<Props> = ({appIdentity, onClose, onSessionUpdate}) => {
+const SolanaModal: React.FC<Props> = ({
+  appIdentity,
+  onClose,
+  onSessionUpdate,
+}) => {
   const [isProcessing, setIsProcessing] = useState(false);
-  const [availableWallets, setAvailableWallets] = useState<typeof SOLANA_WALLETS>(
-    [],
-  );
+  const [availableWallets, setAvailableWallets] = useState<
+    typeof SOLANA_WALLETS
+  >([]);
 
   useEffect(() => {
     // In a real app we would detect installed wallets via deep link canOpenURL.
@@ -79,11 +70,12 @@ const SolanaModal: React.FC<Props> = ({appIdentity, onClose, onSessionUpdate}) =
         return authResult;
       });
 
-      const publicKeyString = new PublicKey(result.account.publicKey).toBase58();
+      const account = result.accounts[0];
+      const publicKeyString = account.address;
       onSessionUpdate({
         publicKey: publicKeyString,
-        label: result.account.label,
-        authToken: result.authToken,
+        label: account.label,
+        authToken: result.auth_token,
       });
       onClose();
     } catch (error) {
@@ -144,7 +136,9 @@ const SolanaModal: React.FC<Props> = ({appIdentity, onClose, onSessionUpdate}) =
         <ScrollView contentContainerStyle={styles.walletContainer}>
           {renderWalletOptions}
         </ScrollView>
-        <TouchableOpacity style={styles.disconnectButton} onPress={handleDeauthorize}>
+        <TouchableOpacity
+          style={styles.disconnectButton}
+          onPress={handleDeauthorize}>
           <Text style={styles.disconnectLabel}>Disconnect</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.closeButton} onPress={onClose}>
@@ -158,20 +152,19 @@ const SolanaModal: React.FC<Props> = ({appIdentity, onClose, onSessionUpdate}) =
 export default SolanaModal;
 
 async function authorizeDapp(mobileWallet: MobileWallet, identityUri: string) {
-  const request: AuthorizeDappRequest = {
-    identityUri,
-    identityIcon: undefined,
+  const response = await mobileWallet.authorize({
+    identity: {
+      uri: identityUri,
+    },
     cluster: 'mainnet-beta',
-  };
-  const response: AuthorizeDappReply = await mobileWallet.authorizeDapp(request);
-  return response as AuthorizationResult;
+  });
+  return response;
 }
 
 async function deauthorizeDapp(mobileWallet: MobileWallet, authToken: string) {
-  const request: DeauthorizeDappRequest = {
-    authToken,
-  };
-  await mobileWallet.deauthorizeDapp(request);
+  await mobileWallet.deauthorize({
+    auth_token: authToken,
+  });
 }
 
 const styles = StyleSheet.create({

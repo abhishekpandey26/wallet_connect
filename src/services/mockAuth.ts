@@ -22,7 +22,10 @@ type LoginError = {
 
 export type LoginResponse = LoginSuccess | LoginNotFound | LoginError;
 
-const mockUserDatabase: Record<string, {id: string; name: string; token: string}> = {};
+const mockUserDatabase: Record<
+  string,
+  {id: string; name: string; token: string}
+> = {};
 
 export async function mockLogin(walletAddress: string): Promise<LoginResponse> {
   await delay(500);
@@ -45,7 +48,9 @@ export async function mockLogin(walletAddress: string): Promise<LoginResponse> {
   };
 }
 
-export async function mockRegister(walletAddress: string): Promise<LoginResponse> {
+export async function mockRegister(
+  walletAddress: string,
+): Promise<LoginResponse> {
   await delay(500);
   const id = uuid();
   const token = uuid();
@@ -63,5 +68,5 @@ export async function mockRegister(walletAddress: string): Promise<LoginResponse
 }
 
 function delay(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise<void>(resolve => setTimeout(() => resolve(), ms));
 }
