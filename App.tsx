@@ -19,8 +19,8 @@ import {
   Web3Modal,
   useWeb3Modal,
 } from '@web3modal/react-native';
-import {WagmiConfig, useAccount, useDisconnect} from 'wagmi';
-import {mainnet, polygon, arbitrum} from 'wagmi/chains';
+import {WagmiConfig, useAccount, useDisconnect, useSwitchNetwork} from 'wagmi';
+import {mainnet, polygon, arbitrum, avalanche, base, bsc} from 'wagmi/chains';
 
 // Solana Dependencies
 import {SolanaProvider, useSolanaProvider} from './src/solana/SolanaProvider';
@@ -41,7 +41,7 @@ const metadata = {
   },
 };
 
-const chains = [mainnet, polygon, arbitrum];
+const chains = [mainnet, avalanche, base, polygon, arbitrum, bsc];
 
 const wagmiConfig = defaultWagmiConfig({chains, projectId, metadata});
 
@@ -50,7 +50,11 @@ createWeb3Modal({
   chains,
   wagmiConfig,
   enableAnalytics: true,
-});
+  // Mirror web setup: allow injected wallets and highlight MetaMask if available
+  enableInjected: true,
+  featuredWalletIds: ['metamask', 'rainbow', 'trust'],
+  includeWalletIds: ['metamask', 'coinbase', 'rainbow', 'trust'],
+} as any);
 
 const STORAGE_KEYS = {
   USER: 'demo-user',
@@ -87,6 +91,7 @@ const App = () => {
   const {open} = useWeb3Modal();
   const {address, isConnected} = useAccount();
   const {disconnect} = useDisconnect();
+  const {switchNetwork, isLoading: isSwitching} = useSwitchNetwork();
 
   // Solana Hooks
   const {account, connect, disconnect: solanaDisconnect} = useSolanaProvider();
@@ -212,6 +217,21 @@ const App = () => {
           onPress={handleEvmDisconnect}
         />
       )}
+
+      <View style={styles.chainRow}>
+        {[{id: 1, name: 'ETH'}, {id: 137, name: 'Polygon'}, {id: 8453, name: 'Base'}, {id: 43114, name: 'Avalanche'}, {id: 56, name: 'BNB'}].map(c => (
+          <TouchableOpacity
+            key={c.id}
+            style={styles.chainPill}
+            onPress={() => {
+              if (switchNetwork) switchNetwork(c.id);
+            }}
+            disabled={isSwitching}>
+            <Text style={styles.chainPillText}>{c.name}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       <WalletButton
         label="Connect Solana Wallet"
         onPress={handleSolanaConnect}
@@ -296,7 +316,23 @@ const styles = StyleSheet.create({
   },
   controls: {
     flexDirection: 'column',
-    gap: 12,
+    marginVertical: 8,
+  },
+  chainRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginVertical: 8,
+  },
+  chainPill: {
+    backgroundColor: '#222',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  chainPillText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
   },
   button: {
     backgroundColor: '#1e88e5',

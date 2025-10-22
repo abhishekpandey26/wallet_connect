@@ -36736,7 +36736,7 @@ __d(function (global, _$$_REQUIRE, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, e
       native: 'myapp://'
     }
   };
-  var chains = [_$$_REQUIRE(_dependencyMap[7]).mainnet, _$$_REQUIRE(_dependencyMap[7]).polygon, _$$_REQUIRE(_dependencyMap[7]).arbitrum];
+  var chains = [_$$_REQUIRE(_dependencyMap[7]).mainnet, _$$_REQUIRE(_dependencyMap[7]).avalanche, _$$_REQUIRE(_dependencyMap[7]).base, _$$_REQUIRE(_dependencyMap[7]).polygon, _$$_REQUIRE(_dependencyMap[7]).arbitrum, _$$_REQUIRE(_dependencyMap[7]).bsc];
   var wagmiConfig = (0, _$$_REQUIRE(_dependencyMap[8]).defaultWagmiConfig)({
     chains: chains,
     projectId: projectId,
@@ -36746,7 +36746,10 @@ __d(function (global, _$$_REQUIRE, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, e
     projectId: projectId,
     chains: chains,
     wagmiConfig: wagmiConfig,
-    enableAnalytics: true
+    enableAnalytics: true,
+    enableInjected: true,
+    featuredWalletIds: ['metamask', 'rainbow', 'trust'],
+    includeWalletIds: ['metamask', 'coinbase', 'rainbow', 'trust']
   });
   var STORAGE_KEYS = {
     USER: 'demo-user',
@@ -36776,6 +36779,9 @@ __d(function (global, _$$_REQUIRE, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, e
       isConnected = _useAccount.isConnected;
     var _useDisconnect = (0, _$$_REQUIRE(_dependencyMap[10]).useDisconnect)(),
       disconnect = _useDisconnect.disconnect;
+    var _useSwitchNetwork = (0, _$$_REQUIRE(_dependencyMap[10]).useSwitchNetwork)(),
+      switchNetwork = _useSwitchNetwork.switchNetwork,
+      isSwitching = _useSwitchNetwork.isLoading;
     var _useSolanaProvider = (0, _$$_REQUIRE(_dependencyMap[11]).useSolanaProvider)(),
       account = _useSolanaProvider.account,
       connect = _useSolanaProvider.connect,
@@ -36907,6 +36913,36 @@ __d(function (global, _$$_REQUIRE, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, e
         }), user && (0, _$$_REQUIRE(_dependencyMap[9]).jsx)(WalletButton, {
           label: "Disconnect EVM Wallet",
           onPress: handleEvmDisconnect
+        }), (0, _$$_REQUIRE(_dependencyMap[9]).jsx)(_reactNative.View, {
+          style: styles.chainRow,
+          children: [{
+            id: 1,
+            name: 'ETH'
+          }, {
+            id: 137,
+            name: 'Polygon'
+          }, {
+            id: 8453,
+            name: 'Base'
+          }, {
+            id: 43114,
+            name: 'Avalanche'
+          }, {
+            id: 56,
+            name: 'BNB'
+          }].map(function (c) {
+            return (0, _$$_REQUIRE(_dependencyMap[9]).jsx)(_reactNative.TouchableOpacity, {
+              style: styles.chainPill,
+              onPress: function onPress() {
+                if (switchNetwork) switchNetwork(c.id);
+              },
+              disabled: isSwitching,
+              children: (0, _$$_REQUIRE(_dependencyMap[9]).jsx)(_reactNative.Text, {
+                style: styles.chainPillText,
+                children: c.name
+              })
+            }, c.id);
+          })
         }), (0, _$$_REQUIRE(_dependencyMap[9]).jsx)(WalletButton, {
           label: "Connect Solana Wallet",
           onPress: handleSolanaConnect
@@ -36986,7 +37022,23 @@ __d(function (global, _$$_REQUIRE, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, e
     },
     controls: {
       flexDirection: 'column',
-      gap: 12
+      marginVertical: 8
+    },
+    chainRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      marginVertical: 8
+    },
+    chainPill: {
+      backgroundColor: '#222',
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: 999
+    },
+    chainPillText: {
+      color: '#fff',
+      fontSize: 12,
+      fontWeight: '600'
     },
     button: {
       backgroundColor: '#1e88e5',
